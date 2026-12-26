@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2swRHt2OH4OiG4hFLHL7Fq8BX3c8CeCOJLG0OJ+Q3Ac=' 'sha256-uVVNwwW2aNogQDSMt6bJq86rw8BuRea300gwXhWbrH4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0a5cff">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-180.png">
+<style>
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fontes/figtree.woff2) format("woff2")}
+*,::before,::after{box-sizing:border-box}*{margin:0}
+html{background:#0a5cff;color:#fff;font:400 100%/1.45 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
+#linha{display:block;width:100%;height:clamp(150px,32svh,300px);flex:none}
+#dizer{width:100%;max-width:27.5rem;margin:0 auto;padding:8px 24px max(28px,env(safe-area-inset-bottom));font-size:1.0625rem}
+h1{font-size:1.875rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+ol{list-style:none;padding:0;margin:24px 0 0;counter-reset:p}
+li{counter-increment:p;display:grid;grid-template-columns:36px 1fr;gap:14px;align-items:center;padding:8px 0;position:relative}
+li:not(:last-child)::after{content:"";position:absolute;left:15px;top:50%;height:100%;width:6px;background:#fff}
+li::before{content:counter(p);width:36px;height:36px;border-radius:50%;border:5px solid #fff;background:#0a5cff;display:grid;place-items:center;font-weight:800;font-size:.9375rem;position:relative;z-index:1}
+li:last-child::before{background:#ffb400;color:#14161a}
+b{font-weight:800}
+p{margin-top:12px;color:#e2ebff}
+form{margin-top:20px;display:grid;gap:12px}
+input{width:100%;min-height:56px;border:2px solid #fff;border-radius:12px;padding:0 16px;font:inherit;font-size:1.125rem;background:#fff;color:#14161a}
+input:focus-visible,button:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:56px;border:0;border-radius:12px;padding:0 24px;background:#ffb400;color:#14161a;width:100%}
+#aqui{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;margin-top:12px}
+#nao{min-height:1.45em}
+#indo{text-align:center;font-weight:800;font-size:1.375rem;color:#fff}#indo+p{text-align:center;margin-top:6px}
+@keyframes anda{to{offset-distance:100%}}#bola{offset-path:path("M-20 190H120L200 110H410");animation:anda 1.8s linear infinite}
+@media(prefers-reduced-motion:reduce){#bola{animation:none;offset-distance:62%}}
+</style>
+</head>
+<body>
+<svg id="linha" viewBox="0 0 390 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-300 190H120L200 110H700" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round"/><g fill="#0a5cff" stroke="#fff" stroke-width="10"><circle cx="40" cy="190" r="19"/><circle cx="120" cy="190" r="19"/><circle cx="320" cy="110" r="19"/></g><circle id="fixa" cx="220" cy="110" r="27" fill="#ffb400" stroke="#14161a" stroke-width="11" visibility="hidden"/><circle id="bola" r="15" fill="#ffb400" stroke="#14161a" stroke-width="6"/></svg>
+<div id="dizer" role="status"><p id="indo">Abrindo o Radar</p><p id="det"></p></div>
+<script>
+(async () => {
+  /* dentro de outra página, não abre */
+  if (top !== self) return;
+  const $ = s => document.querySelector(s), le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const diz = h => { $('#dizer').innerHTML = h; $('#dizer').removeAttribute('role'); $('#bola').remove?.(); $('#fixa').setAttribute('visibility', 'visible'); };
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  /* no iPhone o ícone guarda o endereço de agora, com o código; com manifesto ele perderia o código */
+  if (!ios) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
+  if (ios && !app && !sessionStorage.getItem('radar-aqui')) {
+    diz('<h1>Ponha o Radar na tela de início</h1><ol><li><span>Toque em <b>Compartilhar</b>. Se não aparecer, está nos três pontinhos</span></li><li><span>Escolha <b>Adicionar à Tela de Início</b>. Pode estar em Ver Mais</span></li><li><span>Feche aqui e abra pelo ícone</span></li></ol><p>Não tem essa opção? Esta página abriu dentro de outro app. Toque na bússola para ir ao Safari.</p><button id="aqui">Usar no navegador mesmo</button>');
+    $('#aqui').onclick = () => { sessionStorage.setItem('radar-aqui', '1'); location.reload(); };
+    return;
+  }
+  const guarda = () => navigator.serviceWorker?.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+  if (!('DecompressionStream' in window)) { diz('<h1>Falta atualizar o aparelho</h1><p>O Radar precisa do iOS 16.4 ou mais novo, ou de um navegador atual.</p>'); return; }
+  /* primeira vez neste aparelho: o conteúdo inteiro desce agora e fica guardado */
+  if (!navigator.serviceWorker?.controller) $('#det').textContent = 'Baixando os dados, 4 MB. Só desta vez.';
+  let dados;
+  try { const r = await fetch('app.bin?75d56cd603'); if (!r.ok) throw 0; dados = new Uint8Array(await r.arrayBuffer()); }
+  catch { diz('<h1>Sem internet</h1><p>Na primeira vez o app precisa dela. Depois abre sem.</p><button id="den" style="margin-top:20px">Tentar de novo</button>'); $('#den').onclick = () => location.reload(); return; }
+  guarda();
+  const limpa = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), cru = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), txt = u => btoa(String.fromCharCode(...u));
+  const sal = dados.slice(0, 16), iv = dados.slice(16, 28), corpo = dados.subarray(28), selo = txt(sal);
+  const abre = async c => {
+    const k = await crypto.subtle.importKey('raw', c, 'AES-GCM', false, ['decrypt']);
+    const z = await crypto.subtle.decrypt({name: 'AES-GCM', iv}, k, corpo);
+    return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  };
+  const deCodigo = async t => new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000}, await crypto.subtle.importKey('raw', new TextEncoder().encode(limpa(t)), 'PBKDF2', false, ['deriveBits']), 256));
+  /* o sal muda a cada versão: guarda o código e a chave desta versão, para abrir rápido e seguir abrindo quando chegar a próxima */
+  const entra = async (cod, tira, chave) => { const c = chave || await deCodigo(cod), h = await abre(c); poe('radar-chave', {cod: limpa(cod), sal: selo, c: txt(c)}); if (tira) history.replaceState(null, '', location.pathname + location.search); document.open(); document.write(h); document.close(); };
+  const g = le('radar-chave'), rota = /^#[a-z]{3,12}$/.test(location.hash), doLink = rota ? '' : limpa(location.hash);
+  if (g?.cod) try { return await entra(g.cod, !rota, g.sal === selo ? cru(g.c) : null); } catch {}
+  if (doLink) try { return await entra(doLink, true); } catch {}
+  diz(`<h1>${doLink ? 'Esse link não abre' : 'Qual é o seu código?'}</h1><p>${doLink ? 'O código do final não confere. Cole aqui o certo.' : 'É o que veio no fim do link.'}</p><form><input id="cod" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Código"><button>Abrir</button></form><p id="nao" role="status"></p>`);
+  if (doLink) history.replaceState(null, '', location.pathname + location.search);
+  $('form').onsubmit = async e => {
+    e.preventDefault(); $('#nao').textContent = 'Abrindo...';
+    const t = $('#cod').value;
+    try { await entra(t.includes('#') ? t.split('#').pop() : t, true); } catch { $('#nao').textContent = 'Não é esse. Confira e tente de novo.'; }
+  };
+})();
+</script>
+</body>
+</html>
