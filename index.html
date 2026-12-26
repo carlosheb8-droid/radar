@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MmwhebLDd/Iaj9N9R0LpNw5iBmG0HYHi3VlBzvg3UiE=' 'sha256-DACbekXcrawhaEVCpBUcwU6aXuKOPQTt5uKxSbsDMeY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i9cOU/b4KZkRMcEX3ieQIqkhgXH7OXHFmoZy/CYSswA=' 'sha256-WdMpDuhXxP7AbDWn7PEd07BwQjl6ULCRQmOfrTYM/4M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Radar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -60,9 +60,9 @@ button{font:inherit;font-weight:700;min-height:56px;border:0;border-radius:12px;
   const guarda = () => navigator.serviceWorker?.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
   if (!('DecompressionStream' in window)) { diz('<h1>Falta atualizar o aparelho</h1><p>O Radar precisa do iOS 16.4 ou mais novo, ou de um navegador atual.</p>'); return; }
   /* primeira vez neste aparelho: o conteúdo inteiro desce agora e fica guardado */
-  if (!navigator.serviceWorker?.controller) $('#det').textContent = 'Baixando os dados, 4 MB. Só desta vez.';
+  if (!navigator.serviceWorker?.controller) $('#det').textContent = 'Baixando os dados, 5 MB. Só desta vez.';
   let dados;
-  try { const r = await fetch('app.bin?99a4351347'); if (!r.ok) throw 0; dados = new Uint8Array(await r.arrayBuffer()); }
+  try { const r = await fetch('app.bin?a61892b026'); if (!r.ok) throw 0; dados = new Uint8Array(await r.arrayBuffer()); }
   catch { diz('<h1>Sem internet</h1><p>Na primeira vez o app precisa dela. Depois abre sem.</p><button id="den" style="margin-top:20px">Tentar de novo</button>'); $('#den').onclick = () => location.reload(); return; }
   guarda();
   const limpa = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), cru = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), txt = u => btoa(String.fromCharCode(...u));
