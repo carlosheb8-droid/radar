@@ -1,5 +1,5 @@
 /* guarda o app no aparelho: abre sem internet. A versão nova só entra se chegou inteira */
-const V = 'radar-bc1295c288', CASCA = ['./', 'app.webmanifest', 'icone-180.png', 'fontes/figtree.woff2'], BIN = 'app.bin?75d56cd603';
+const V = 'radar-06db1d865a', CASCA = ['./', 'app.webmanifest', 'icone-180.png', 'fontes/figtree.woff2'], BIN = 'app.bin?99a4351347';
 async function baixa() {
   const c = await caches.open(V);
   /* o ?versão pula a cópia velha que o servidor ainda possa ter guardada. O app.bin tem o próprio resumo no endereço: se a página acabou de baixar, não baixa de novo */
