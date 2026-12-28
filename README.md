@@ -2,4 +2,4 @@
 
 App pessoal. O conteúdo está trancado por código.
 
-Letra: Figtree, sob a SIL Open Font License.
+Letra: Archivo, sob a SIL Open Font License.
