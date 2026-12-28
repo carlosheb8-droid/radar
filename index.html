@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lmp51oRWZyybnQzSImYnez+LRaihPkkmBsiS9MBzzwI=' 'sha256-GQWrd8tXpuS52rCL8CriXF8jHt8NZ4moKmNHaqCGO4Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1SlLB4BRrPhLIpdnTykmm6Sa9L2Y8hvgMnWdEJRs5V4=' 'sha256-UccbnqdVNvKB92UyddH9VYVO4OBzKJbsudvtbw2hT08='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Radar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -62,7 +62,7 @@ button{font:inherit;font-weight:700;min-height:56px;border:0;border-radius:12px;
   /* primeira vez neste aparelho: o conteúdo inteiro desce agora e fica guardado */
   $('#det').textContent = navigator.serviceWorker?.controller ? 'Buscando os anúncios mais novos.' : 'Baixando os dados, 2 MB.';
   let dados;
-  try { const r = await fetch('app.bin?840c1f7933'); if (!r.ok) throw 0; dados = new Uint8Array(await r.arrayBuffer()); }
+  try { const r = await fetch('app.bin?dbcdd92981'); if (!r.ok) throw 0; dados = new Uint8Array(await r.arrayBuffer()); }
   catch { if (navigator.serviceWorker?.controller && !/[?&]guardada/.test(location.search)) { location.replace('./?guardada' + location.hash); return; } diz('<h1>Sem internet</h1><p>Na primeira vez o app precisa dela. Depois abre sem.</p><button id="den" style="margin-top:20px">Tentar de novo</button>'); $('#den').onclick = () => location.reload(); return; }
   guarda();
   const limpa = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), cru = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), txt = u => btoa(String.fromCharCode(...u));
