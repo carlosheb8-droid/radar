@@ -1,17 +1,37 @@
-/* guarda o app no aparelho: abre sem internet. A versão nova só entra se chegou inteira */
-const V = 'radar-7372a84a17', CASCA = ['./', 'app.webmanifest', 'icone-180.png', 'fontes/figtree.woff2'], BIN = 'app.bin?a61892b026';
-async function baixa() {
-  const c = await caches.open(V);
-  /* o ?versão pula a cópia velha que o servidor ainda possa ter guardada. O app.bin tem o próprio resumo no endereço: se a página acabou de baixar, não baixa de novo */
-  await c.addAll([...CASCA.map(u => new Request(`${u}?${V}`, {cache: 'reload'})), BIN]);
-  const partes = await Promise.all(['app.bin', './'].map(async u => (await c.match(u, {ignoreSearch: true})).arrayBuffer()));
-  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(partes).arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
-  if ('radar-' + h.slice(0, 10) !== V) { await caches.delete(V); throw new Error('metade nova, metade velha'); }
+/* Guardador. Ao abrir com internet, vale sempre a versão mais nova; sem internet, a última que chegou inteira. V: 45e24bce0a */
+const G = 'radar-app', BIN = /app\.bin\?([0-9a-f]{10})/, FIXOS = ['app.webmanifest', 'icone-180.png', 'fontes/figtree.woff2'];
+const busca = (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, {cache: 'no-store', signal: c.signal}).then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(); return new Response(b, {headers: {'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream'}}); }).finally(() => clearTimeout(t)); };
+const resumo = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join('');
+const doBin = async r => (BIN.exec(await r.clone().text()) || [])[1];
+/* baixa o app.bin e só o aceita se for o que a página pede. Depois troca a página guardada e joga fora o antigo */
+async function bin(h, pagina) {
+  const c = await caches.open(G), u = 'app.bin?' + h, ja = await c.match(u);
+  if (ja) return ja;
+  const r = await busca(u, 90000); if (await resumo(await r.clone().arrayBuffer()) !== h) throw new Error('ainda não é a versão certa');
+  await c.put(u, r.clone()); const p = pagina || await c.match('nova'); if (p && await doBin(p) === h) await c.put('./', p.clone());
+  for (const q of await c.keys()) if (q.url.includes('app.bin') && !q.url.endsWith(u)) await c.delete(q);
+  return r;
 }
-self.addEventListener('install', e => e.waitUntil(baixa().then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('radar-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+async function pagina(guardada) {
+  const c = await caches.open(G), velha = await c.match('./');
+  if (guardada && velha) return velha;
+  try { const n = await busca('./?t=' + Date.now(), velha ? 3500 : 30000), h = await doBin(n); if (!h) throw 0;
+    if (await c.match('app.bin?' + h)) await c.put('./', n.clone()); else await c.put('nova', n.clone());
+    return n;
+  } catch (e) { if (velha) return velha; throw e; }
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(G), p = await busca('./?t=' + Date.now(), 30000); await bin(await doBin(p), p);
+  await c.put('./', p.clone()); await Promise.all(FIXOS.map(async u => c.put(u, await busca(u, 30000)))); await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const velhos = (await caches.keys()).filter(k => k.startsWith('radar-') && k !== G); await Promise.all(velhos.map(k => caches.delete(k))); await self.clients.claim();
+  /* quem estava no app antigo passa para este sozinho. Fora da espera do activate: a página nova só abre depois que ele termina, e esperar por ela aqui trava os dois */
+  if (velhos.length) setTimeout(async () => { for (const w of await self.clients.matchAll({type: 'window'})) w.navigate(w.url.split('#')[0]).catch(() => {}); }, 400);
+})()));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (u.origin !== location.origin || e.request.method !== 'GET' || !u.href.startsWith(registration.scope)) return;
-  e.respondWith(caches.open(V).then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, {ignoreSearch: true})).then(r => r || fetch(e.request)));
+  const u = new URL(e.request.url); if (u.origin !== location.origin || e.request.method !== 'GET' || !u.href.startsWith(registration.scope)) return;
+  if (e.request.mode === 'navigate') return e.respondWith(pagina(u.search.includes('guardada')));
+  const h = (BIN.exec(u.href) || [])[1]; if (h) return e.respondWith(bin(h));
+  e.respondWith(caches.open(G).then(c => c.match(e.request, {ignoreSearch: true})).then(r => r || fetch(e.request)));
 });
