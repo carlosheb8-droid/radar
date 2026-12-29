@@ -6,7 +6,7 @@ on:
 permissions: {contents: read}
 jobs:
   toque:
-    strategy: {fail-fast: false, matrix: {include: [{maquina: macos-15, sistema: 'novo'}, {maquina: macos-15, sistema: '18'}, {maquina: macos-26, sistema: 'novo'}, {maquina: macos-14, sistema: 'novo'}, {maquina: macos-15-intel, sistema: 'novo'}]}}
+    strategy: {fail-fast: false, matrix: {include: [{maquina: macos-15, sistema: 'novo'}, {maquina: macos-15, sistema: '18'}, {maquina: macos-26, sistema: 'novo'}, {maquina: macos-15-intel, sistema: 'novo'}]}}
     name: ${{ matrix.maquina }} ${{ matrix.sistema }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 30
