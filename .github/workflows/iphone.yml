@@ -6,20 +6,18 @@ on:
 permissions: {contents: read}
 jobs:
   toque:
-    strategy: {fail-fast: false, matrix: {include: [{aparelho: 'iPhone 17', sistema: 'iOS 26.2'}, {aparelho: 'iPhone 16', sistema: 'iOS 18.6'}]}}
-    name: ${{ matrix.aparelho }}, ${{ matrix.sistema }}
-    runs-on: macos-15
+    strategy: {fail-fast: false, matrix: {include: [{maquina: macos-15, sistema: 'novo'}, {maquina: macos-15, sistema: '18'}, {maquina: macos-26, sistema: 'novo'}, {maquina: macos-14, sistema: 'novo'}, {maquina: macos-15-intel, sistema: 'novo'}]}}
+    name: ${{ matrix.maquina }} ${{ matrix.sistema }}
+    runs-on: ${{ matrix.maquina }}
     timeout-minutes: 30
     defaults: {run: {working-directory: teste-iphone}}
     steps:
       - uses: actions/checkout@v4
       - name: Prepara
         run: |
-          ls /Applications | grep Xcode; sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)" || true; xcodebuild -version
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
           node faz_roteiro.mjs; brew install xcodegen >/dev/null; xcodegen generate
-          node -e '
-            const d = JSON.parse(require("child_process").execSync("xcrun simctl list devices available -j")).devices, [n, s] = process.argv.slice(1), k = Object.keys(d).find(k => k.endsWith(s.replace(" ", "-").replace(".", "-")));
-            console.log("UDID=" + d[k].find(x => x.name === n).udid)' "${{ matrix.aparelho }}" "${{ matrix.sistema }}" >> $GITHUB_ENV
+          node escolhe.mjs ${{ matrix.sistema }} | tee -a $GITHUB_ENV
           node servidor.mjs paginas 8765 /tmp/medidas.json & 
       - name: Liga o aparelho
         run: xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b | tail -1
@@ -31,7 +29,9 @@ jobs:
           kill -INT $V; sleep 4; ls -la /tmp/fotos* | head -40; exit $R
       - name: Resumo
         if: always()
-        run: node resumo.mjs /tmp/medidas.json
+        run: |
+          echo "APARELHO $APARELHO"
+          node resumo.mjs /tmp/medidas.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'iphone ${{ matrix.sistema }}', path: "/tmp/fotos/\n/tmp/fotos.mp4\n/tmp/medidas.json", retention-days: 3}
+        with: {name: 'iphone ${{ matrix.maquina }} ${{ matrix.sistema }}', path: "/tmp/fotos/\n/tmp/fotos.mp4\n/tmp/medidas.json", retention-days: 3}

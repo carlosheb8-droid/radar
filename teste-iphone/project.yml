@@ -1,5 +1,5 @@
 name: Dedo
-options: {bundleIdPrefix: teste.iphone, deploymentTarget: {iOS: "18.0"}}
+options: {bundleIdPrefix: teste.iphone, deploymentTarget: {iOS: "17.0"}}
 targets:
   Tela:
     type: application
