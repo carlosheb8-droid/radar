@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IsADHhDna30NwMYbLHZb1vgfOfeI8NOdBF4X9/ZBVf0=' 'sha256-2gysbpE6lV0Ab4FD3nlvoDgp2md+a8r41C8b4ZN2J1k='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hH/jHi8YoDMNGzgrxXp/ki7tTCvHjP/LyWhWLxRZvyk=' 'sha256-SrDuIiyHOGeZfbORP+7MHGEfOOQmlDa/I92Z/yB4RII='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Radar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -62,25 +62,28 @@ button.leve{background:var(--suave);color:var(--tinta);font-weight:650}p+button{
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   /* no iPhone o ícone guarda o endereço de agora, com o código; com manifesto ele perderia o código */
   if (!ios) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
-  if (ios && !app && !sessionStorage.getItem('radar-aqui')) {
-    diz('<h1>Ponha o Radar na tela de início</h1><ol><li><span>Toque em <b>Compartilhar</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg>. Se não aparecer, está nos três pontinhos</span></li><li><span>Escolha <b>Adicionar à Tela de Início</b>. Pode estar em Ver Mais</span></li><li><span>Feche aqui e abra pelo ícone</span></li></ol><p>Não tem essa opção? Esta página abriu dentro de outro app. Toque na bússola para ir ao Safari.</p><button id="aqui" class="leve">Usar no navegador mesmo</button>');
-    $('#aqui').onclick = () => { sessionStorage.setItem('radar-aqui', '1'); location.reload(); };
-    return;
+  /* com os cookies barrados, encostar em sessionStorage já dá erro: a escolha vale só para esta vez, e o app abre aqui mesmo */
+  let aqui = null; try { aqui = sessionStorage.getItem('radar-aqui'); } catch {}
+  if (ios && !app && !aqui) {
+    const abrindo = $('#dizer').innerHTML; diz('<h1>Ponha o Radar na tela de início</h1><ol><li><span>Toque em <b>Compartilhar</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg>. Se não aparecer, está nos três pontinhos</span></li><li><span>Escolha <b>Adicionar à Tela de Início</b>. Pode estar em Ver Mais</span></li><li><span>Feche aqui e abra pelo ícone</span></li></ol><p>Não tem essa opção? Esta página abriu dentro de outro app. Toque na bússola para ir ao Safari.</p><button id="aqui" class="leve">Usar no navegador mesmo</button>');
+    await new Promise(vai => { $('#aqui').onclick = vai; }); try { sessionStorage.setItem('radar-aqui', '1'); } catch {}
+    $('#dizer').innerHTML = abrindo; $('#dizer').setAttribute('role', 'status'); document.body.classList.add('anda');
   }
-  const guarda = () => navigator.serviceWorker?.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+  let sw = null, dono = null; try { sw = navigator.serviceWorker; dono = sw?.controller; } catch {}
+  const guarda = async () => { try { await sw?.register('sw.js', {updateViaCache: 'none'}); } catch {} };
   if (!('DecompressionStream' in window)) { diz('<h1>Falta atualizar o aparelho</h1><p>O Radar precisa do iOS 16.4 ou mais novo, ou de um navegador atual.</p>'); return; }
-  const tem = !!navigator.serviceWorker?.controller, pedi = /[?&]guardada/.test(location.search), daqui = () => location.replace('./?guardada' + location.hash);
-  $('#det').textContent = tem ? 'Buscando os anúncios mais novos.' : 'Baixando os dados, 2 MB.';
+  const tem = !!dono, pedi = /[?&]guardada/.test(location.search), daqui = () => location.replace('./?guardada' + location.hash);
+  $('#det').textContent = tem ? 'Buscando os anúncios mais novos.' : 'Baixando os dados, 3 MB.';
   /* já há uma versão inteira aqui e a nova demora a descer: ele escolhe */
   const demora = tem && !pedi ? setTimeout(() => { $('#det').textContent = 'A internet está lenta.'; const b = document.createElement('button'); b.className = 'leve'; b.textContent = 'Abrir os anúncios já guardados'; b.onclick = daqui; $('#dizer').append(b); }, 6000) : 0;
   /* desce o pacote. Sem guardador, a bandeira sobe com o que já chegou e o resumo é conferido aqui: na hora de uma publicação o servidor ainda pode mandar o pacote anterior */
   const desce = async modo => {
-    const r = await fetch('app.bin?afba137c6a', modo); if (!r.ok) throw 0;
+    const r = await fetch('app.bin?312eef8acb', modo); if (!r.ok) throw 0;
     if (tem) return new Uint8Array(await r.arrayBuffer());
     para(); $('#placa').style.setProperty('--sobe', 0); const v = [], l = r.body.getReader(); let n = 0;
-    for (let x; !(x = await l.read()).done;) { v.push(x.value); n += x.value.length; $('#placa').style.setProperty('--sobe', Math.min(1, n / 2253839)); }
+    for (let x; !(x = await l.read()).done;) { v.push(x.value); n += x.value.length; $('#placa').style.setProperty('--sobe', Math.min(1, n / 2664166)); }
     const t = new Uint8Array(await new Blob(v).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', t))].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join('');
-    if (h !== 'afba137c6a') throw 'metade'; return t;
+    if (h !== '312eef8acb') throw 'metade'; return t;
   };
   let dados;
   for (let i = 0; !dados; i++) try { dados = await desce(i ? {cache: 'reload'} : {}); }
@@ -99,11 +102,13 @@ button.leve{background:var(--suave);color:var(--tinta);font-weight:650}p+button{
     return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   };
   const deCodigo = async t => new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000}, await crypto.subtle.importKey('raw', new TextEncoder().encode(limpa(t)), 'PBKDF2', false, ['deriveBits']), 256));
+  /* a página de dentro recebe o resumo do pacote dela e, quando os dados vêm em dois arquivos, o endereço e a chave do segundo (src/mais.js) */
+  const segundo = 'mais.bin?47f3a63bd3', comMais = (h, c) => h.replace('"radar-mais"', () => JSON.stringify({b: '312eef8acb', ...segundo ? {u: segundo, c: txt(c)} : {}}));
   /* o sal muda a cada versão: guarda o código e a chave desta versão, para abrir rápido e seguir abrindo quando chegar a próxima */
   const entra = async (cod, tira, chave) => {
     const c = chave || await deCodigo(cod), h = await abre(c); poe('radar-chave', {cod: limpa(cod), sal: selo, c: txt(c)});
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]guardada/, '') + (tira ? '' : location.hash));   // sem o "guardada", recarregar volta a buscar a mais nova
-    document.open(); document.write(h); document.close();
+    document.open(); document.write(comMais(h, c)); document.close();
   };
   const g = le('radar-chave'), rota = /^#([a-z]{3,12}|ap-[0-9a-f]{10})$/.test(location.hash), doLink = rota ? '' : limpa(location.hash);
   if (g?.cod) try { return await entra(g.cod, !rota, g.sal === selo ? cru(g.c) : null); } catch {}
