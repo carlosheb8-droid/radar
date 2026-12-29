@@ -1,0 +1,19 @@
+name: Teste no iPhone simulado
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iphone.yml', 'teste-iphone/**']
+permissions:
+  contents: read
+jobs:
+  aparelhos:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Aparelhos disponiveis
+        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -i iphone
+          which safaridriver appium node || true
