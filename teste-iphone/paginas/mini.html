@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+*{box-sizing:border-box;margin:0}body{font:16px system-ui;background:#d3dcd9}.l{height:72px;padding:12px 16px;border-bottom:1px solid #ccc;background:#fff}.l b{display:block}
+.atual,.atual body{height:100%;overflow:hidden}.atual #mapa{position:fixed;inset:0 0 auto;height:45%;background:repeating-linear-gradient(45deg,#9bb,#9bb 20px,#cdd 20px,#cdd 40px);touch-action:none}
+.atual #rolo{position:fixed;inset:0;overflow:hidden auto;pointer-events:none}.atual #vao{height:32vh}.atual #folha{pointer-events:auto;background:#fff}
+.nova #mapa{height:32vh;background:repeating-linear-gradient(45deg,#9bb,#9bb 20px,#cdd 20px,#cdd 40px)}.nova #vao{display:none}
+</style></head><body><div id="mapa"></div><div id="rolo"><div id="vao"></div><div id="folha"></div></div><script>
+const q=new URLSearchParams(location.search),v=q.get('v')||'atual';document.documentElement.className=v;const F=document.getElementById('folha');F.innerHTML=Array.from({length:150},(_,i)=>`<div class="l"><b>Rua Exemplo, ${i+1}</b>Bairro inventado, 60 m2</div>`).join('');
+const R=v==='atual'?document.getElementById('rolo'):document.scrollingElement,M=window.__medidas={v,ocupado:q.has('ocupado'),toques:[],rolagem:[],quadros:0,pior:0};
+if(v==='atual'){const m=document.getElementById('mapa');m.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});let y;m.onpointerdown=e=>{y=e.clientY;try{m.setPointerCapture(e.pointerId)}catch{}};m.onpointermove=e=>{m.style.backgroundPositionY=(e.clientY-y)+'px'}}
+addEventListener('pointerdown',e=>M.toques.push({t:Math.round(performance.now()),hora:Math.round(e.timeStamp),y:Math.round(e.clientY),alvo:e.target.id||e.target.className,de:Math.round(R.scrollTop)}),{capture:true,passive:true});
+(v==='atual'?R:window).addEventListener('scroll',()=>{const t=Math.round(performance.now()),k=M.toques.at(-1),y=Math.round(R.scrollTop);if(k&&k.comecou==null&&Math.abs(y-k.de)>2)k.comecou=t-k.hora;if(k)k.fim=y;M.rolagem.push([t,y]);if(M.rolagem.length>400)M.rolagem.shift()},{passive:true});
+let u=0;(function f(t){if(u)M.pior=Math.max(M.pior,Math.round(t-u));u=t;M.quadros++;requestAnimationFrame(f)})(0);
+if(q.has('ocupado'))setInterval(()=>{const t=performance.now();while(performance.now()-t<500);},620);
+</script></body></html>
