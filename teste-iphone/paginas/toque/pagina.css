@@ -156,3 +156,5 @@ html.cel{--cartao:132px}
 .cel[data-tela=mapa] #recado{bottom:calc(var(--pe) + 176px)}
 @media(prefers-reduced-motion:reduce){.cel .p-foto canvas{animation:none}}
 .cel.deitado .p-pe{padding-top:6px;padding-bottom:6px}.cel.deitado .p-ver{min-height:48px}
+/* so com ?semzoom: dois dedos na lista nao aumentam a pagina */
+.semzoom.cel #folha,.semzoom.cel #folha .linha,.semzoom.cel #topo,.semzoom.cel #barra{touch-action:pan-y}

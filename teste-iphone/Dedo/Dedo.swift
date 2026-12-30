@@ -17,7 +17,7 @@ final class Dedo: XCTestCase {
         case "arrasta": p(x.de!).press(forDuration: x.s ?? 0.02, thenDragTo: p(x.ate!), withVelocity: XCUIGestureVelocity(rawValue: CGFloat(x.vel ?? 1200)), thenHoldForDuration: x.segura ?? 0)
         case "toca": p(x.de!).tap()
         case "toca2": p(x.de!).doubleTap()
-        case "pinca": app.webViews.firstMatch.pinch(withScale: CGFloat(x.escala ?? 2), velocity: CGFloat((x.escala ?? 2) > 1 ? 2 : -2))
+        case "pinca": (x.nome == nil ? app.webViews.firstMatch : app.webViews.firstMatch.descendants(matching: .any)[x.nome!].firstMatch).pinch(withScale: CGFloat(x.escala ?? 2), velocity: CGFloat((x.escala ?? 2) > 1 ? 2 : -2))
         case "foto": try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/fotos/\(c.nome)-\(x.nome ?? "foto").png"))
         case "escreve": if app.keyboards.firstMatch.waitForExistence(timeout: 3) { app.typeText(x.nome ?? "") }
         case "gira": XCUIDevice.shared.orientation = x.nome == "deitado" ? .landscapeLeft : .portrait

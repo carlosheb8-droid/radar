@@ -332,14 +332,22 @@ const ANDAR = (() => {
   /* os toques. Um ouvinte de clique só. O clique até 100 ms depois do último movimento da lista ou da fita foi para parar. O segundo toque no mesmo ponto, logo depois de a tela trocar, era para a tela de antes */
   let dedos = 0, mexeu = -1e9, rolou = -1e9, fita = -1e9, ultimo = {t: -1e9, x: 0, y: 0}, ponta = ultimo;
   const TOQUE = {volta, modo, sai, foco: v => foco(v === '1'), que, vai, bairro: v => entra(+v), passa: v => naLista(+v), achar: () => PALCO.enquadra()};
+  /* o toque curto na barra e no alto que chega sem o clique vale como clique, uma vez. So com ?reserva */
+  let toque1 = null, clicou1 = -1e9, valeu = false;
+  function ouveToque(e) {
+    e.addEventListener('touchstart', q => { const t = q.touches[0], b = q.target.closest('button,a'); valeu = false; toque1 = q.touches.length === 1 && b ? {b, k: S.tela + chave(S), t: agora(), x: t.clientX, y: t.clientY} : null; }, leve);
+    const fora = t => Math.hypot(t.clientX - toque1.x, t.clientY - toque1.y) > 10; e.addEventListener('touchmove', q => { if (toque1 && fora(q.touches[0])) toque1 = null; }, leve); e.addEventListener('touchcancel', () => { toque1 = null; }, leve);
+    e.addEventListener('touchend', q => { const a = toque1, i = agora(); toque1 = null; if (!a || i - a.t > 500) return; setTimeout(() => { if (clicou1 >= a.t || S.tela + chave(S) !== a.k || !a.b.isConnected) return; ANOTA.reserva(); clicou({target: a.b, detail: 1, clientX: a.x, clientY: a.y, preventDefault() {}}); valeu = true; }, 60); }, leve);
+  }
   function clicou(e) {
+    if (e.isTrusted) { ANOTA.clique(); clicou1 = agora(); if (valeu && e.detail > 0 && e.target.closest('#topo,#barra')) { valeu = false; return e.preventDefault(); } }
     const t = e.target.closest('a,button'); if (!t) return; const h = t.getAttribute('href') || '', i = agora(), dedo = e.detail > 0; if (h.startsWith('#')) e.preventDefault();
     if (dedo && i - (t.closest('#fita') ? fita : t.closest('#folha') ? rolou : -1e9) < 100) { ANOTA.ignorou('andando'); return e.preventDefault(); } if (dedo && i - ultimo.t < 350 && Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) < 24 && !('volta' in t.dataset) && !('passa' in t.dataset)) { ANOTA.ignorou('repetido'); return e.preventDefault(); } if (t.disabled) return;
     const era = S; for (const k in t.dataset) { const f = Object.hasOwn(TOQUE, k) ? TOQUE[k] : Object.hasOwn(PAGINA.toque, k) ? PAGINA.toque[k] : null; if (f) { e.preventDefault(); f(t.dataset[k], t, e); if (S !== era) ultimo = {t: i, x: e.clientX, y: e.clientY}; return; } } if (h.startsWith('#ap-')) abreAp(h.slice(4), t.getBoundingClientRect()); if (S !== era) ultimo = {t: i, x: e.clientX, y: e.clientY};
   }
   function calmo() { return new Promise(ok => { const v = () => !dedos && !PALCO.mexendo && agora() - Math.max(mexeu, rolou, fita) > 260 ? ok() : setTimeout(v, 90); v(); }); }
   function liga() {
-    addEventListener('popstate', voltou); document.addEventListener('click', clicou); let noVidro = 0; for (const q of ['touchstart', 'touchend', 'touchcancel']) addEventListener(q, e => { noVidro = e.touches.length; }, tudo); addEventListener('scroll', () => {  }, leve);
+    addEventListener('popstate', voltou); document.addEventListener('click', clicou); if (Q.has('reserva')) { ouveToque(TOPO); ouveToque(BARRA); } let noVidro = 0; for (const q of ['touchstart', 'touchend', 'touchcancel']) addEventListener(q, e => { noVidro = e.touches.length; }, tudo); addEventListener('scroll', () => {  }, leve);
     for (const q of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(q, e => { dedos = e.touches.length; mexeu = agora(); ANOTA.dedo(e); }, tudo);
     let paraT = 0; document.addEventListener('scroll', e => {
       const i = agora(); if (e.target !== document) { if (e.target.id === 'fita') { fita = i; ANOTA.rolouFita(); } return; } if (salto >= 0 && Math.abs(scrollY - salto) < 1.5) salto = -1; else { salto = -1; rolou = i; if (S.tela !== 'mapa' || dupla()) S.y = scrollY; ANOTA.rolou(); }
@@ -362,4 +370,4 @@ const ANDAR = (() => {
   }
   return {get S() { return S; }, get PILHA() { return PILHA; }, get dedos() { return dedos; }, abre, passo, volta, modo, entra, abreAp, escolheu, passou, calmo, mudou, medidas: tamanhos, get L() { return L; }};
 })();
-{ let t = 0; const largo = () => innerWidth / (parseFloat(getComputedStyle(H).fontSize) / 16) >= 1280, pc = largo(); addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (innerWidth && largo() !== pc) location.reload(); }, 200); }, leve); H.classList.add('cel'); ANDAR.abre(); }
+{ let t = 0; const largo = () => innerWidth / (parseFloat(getComputedStyle(H).fontSize) / 16) >= 1280, pc = largo(); addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (innerWidth && largo() !== pc) location.reload(); }, 200); }, leve); H.classList.add('cel'); if (Q.has('semzoom')) H.classList.add('semzoom'); if (Q.has('alvo')) document.body.insertAdjacentHTML('beforeend', '<div role="img" aria-label="meio do mapa" style="position:fixed;left:14%;top:30%;width:72%;height:38%;pointer-events:none;z-index:99"></div>'); ANDAR.abre(); }
