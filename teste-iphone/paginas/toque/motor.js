@@ -1,7 +1,7 @@
 const MAPA = (() => {
   const COS = .77, SEN = .64, ALTO = 2.6, ZMIN = .034, ZMAX = 1.5, CAIXA = [0, 0, 12700, 12700], MEIO = [700, 1200 * COS, 10900, 11600 * COS];
   const sobe = z => Math.min(2, Math.max(1, (.16 / z) ** .6));
-  const T = 384, BORDA = 1, ZFUNDO = .045, ANEL = 64;
+  const T = 384, BORDA = 1, ZFUNDO = .045, ANEL = 64, TETOP = 46;
   const MOLE = matchMedia('(prefers-reduced-motion:reduce)'), dpr = () => window.devicePixelRatio || 1, denso = () => Math.min(2, Math.max(1, dpr())), agoraT = () => performance.now();
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), tinta = (chao, v, pr, r) => ({fundo: chao, chao: rgb(chao), lista: new Float32Array(v.flatMap(rgb)), tomQ: new Float32Array(pr.flatMap(rgb)), ...r});
   const CORES = {
@@ -233,14 +233,16 @@ const MAPA = (() => {
     const faixa = (c, k, m) => { if (!c) return ''; const s = c.z / c.S / k.z; return Math.floor((-m - k.tx) * s) + ',' + Math.floor((-m - k.ty) * s) + ',' + Math.ceil((W + m - k.tx) * s) + ',' + Math.ceil((H + m - k.ty) * s) + ';'; };
     function confere() {
       if (!vivo || !ativo || !W) return; const k = agora(), alvo = anim && !anim.aprox ? anim.fn(Math.min(anim.ms, tempo(anim) + 260)) : k, fim = anim ? anim.fn(anim.ms) : levando ? levando.alvo : k, parado = !anim && !dedos.size && !levando, razao = c => Math.exp(Math.abs(Math.log(fim.z / c.z))), proxima = !parado && !anim && atual && fim.z < atual.z ? fim.z / 1.4 : fim.z;
-      const novo = [parado, dedos.size > 1, !!anim, atual?.id, pendente?.id, fundo.id, velhas.length, chegadas, W, H, atual && razao(atual) > (parado || anim ? 1.004 : atual && fim.z < atual.z ? 1.25 : 1.5), pendente && razao(pendente) > (parado || anim ? 1.004 : 2), atual && atual.z / k.z > 2, atual && atual.z / k.z < 1.3, velhas[0] && velhas[0].z / k.z > 2.2].join() + faixa(atual, k, 0) + faixa(atual, alvo, ANEL) + faixa(atual, fim, ANEL) + faixa(pendente, k, 0) + faixa(pendente, fim, 0); if (novo === retrato && !conta.mede) return; retrato = novo;
-      if (!pendente && !velhas.length && (!atual || razao(atual) > (parado || anim ? 1.004 : atual && fim.z < atual.z ? 1.25 : 1.5))) pendente = nova(proxima);  else if (pendente && razao(pendente) > (parado || anim ? 1.004 : 2)) { pendente.acaba(); pendente = nova(proxima); }
+      const demais = !!pendente && !parado && !anim && pendente.z / fim.z > 1.2 && pendente.quais(k, vista()).length + (atual ? atual.m.size : 0) > TETOP;
+      const novo = [parado, demais, dedos.size > 1, !!anim, atual?.id, pendente?.id, fundo.id, velhas.length, chegadas, W, H, atual && razao(atual) > (parado || anim ? 1.004 : atual && fim.z < atual.z ? 1.25 : 1.5), pendente && razao(pendente) > (parado || anim ? 1.004 : 2), atual && atual.z / k.z > 2, atual && atual.z / k.z < 1.3, velhas[0] && velhas[0].z / k.z > 2.2].join() + faixa(atual, k, 0) + faixa(atual, alvo, ANEL) + faixa(atual, fim, ANEL) + faixa(pendente, k, 0) + faixa(pendente, fim, 0); if (novo === retrato && !conta.mede) return; retrato = novo;
+      if (!pendente && !velhas.length && (!atual || razao(atual) > (parado || anim ? 1.004 : atual && fim.z < atual.z ? 1.25 : 1.5))) pendente = nova(proxima);  else if (pendente && (demais || razao(pendente) > (parado || anim ? 1.004 : 2))) { pendente.acaba(); pendente = nova(proxima); }
       const lista = [], perto = (c, k2, r) => { const x = W / 2, y = H / 2; return c.falta(c.quais(k2, r)).sort((a, b) => { const e = ([i, j]) => Math.abs((i + .5) * c.S / c.z * k2.z + k2.tx - x) + Math.abs((j + .5) * c.S / c.z * k2.z + k2.ty - y); return e(a) - e(b); }).map(p => c.encomenda(p)); };
       lista.push(...fundo.falta(fundo.quais({tx: 0, ty: 0, z: 1}, CAIXA)).map(p => fundo.encomenda(p)));
       if (pendente) { const falta = perto(pendente, fim, vista()), aqui = anim ? [] : perto(pendente, k, vista()); lista.push(...falta, ...aqui.filter(p => !falta.some(q => q.k === p.k))); if (!falta.length && !aqui.length) troca(); }
       const cedo = atual && atual.z / k.z > 2, eis = cedo ? fim : k, la = cedo ? fim : alvo;
       if (atual && !pendente && (anim || atual.z / k.z < 1.3)) lista.push(...perto(atual, eis, vista()), ...perto(atual, la, vista(dedos.size > 1 ? 0 : ANEL)));
       const unicos = [...new Map(lista.map(p => [p.k, p])).values()], chave = unicos.map(p => p.k).join(); if (chave !== pedidoAntes) { pedidoAntes = chave; OF.manda({faz: 'quer', cliente: id, estilo: id, lista: unicos}); }
+      if (pendente) pendente.limpa([...pendente.quais(fim, vista()), ...pendente.quais(k, vista())]);
       if (atual) { const m = pendente || velhas.length || dedos.size > 1 ? 0 : anim || dedos.size ? ANEL + atual.S * .25 : ANEL; atual.limpa([...atual.quais(eis, vista(m)), ...atual.quais(la, vista(m))]); } if (velhas.length && velhas[0].z / k.z > 2.2 && !anim) { for (const v of velhas) v.acaba(); velhas = []; } else for (const v of velhas) v.limpa(v.quais(k, vista()));
       if (conta.mede) { const f = c => !c || c.falta(c.quais(k, vista())).length; if ((!atual || f(atual)) && !velhas.some(v => !f(v))) { conta.borrado++; if (f(fundo)) conta.vazio++; } if (conta.mede === 'memoria') conta.pico = Math.max(conta.pico || 0, eu.memoria().total); }
     }

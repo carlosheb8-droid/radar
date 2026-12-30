@@ -57,6 +57,8 @@ const ANOTA = (() => {
   const eu = S => ({tela: S.tela, b: S.b[0] ?? null, que: S.que, y: S.tela === 'mapa' ? 0 : Math.round(scrollY), cam: S.tela === 'mapa' ? cam() : null, ap: S.ap && +('0x' + S.ap)});
   const igual = (a, b) => a.tela === b.tela && a.b === b.b && a.que === b.que && a.ap === b.ap && Math.abs(a.y - b.y) < 3 && (!a.cam || !b.cam || Math.hypot(a.cam[0] - b.cam[0], a.cam[1] - b.cam[1]) * b.cam[2] < 3 && Math.abs(a.cam[2] / b.cam[2] - 1) < .02);
   /* quanto do mapa tem cidade pintada, em 30 por 40 pontos: [por cento cobertos, quantas cores] */
+  /* na cena das pinças, quanto da cidade está pintado a cada 150 ms, com o dedo no meio do gesto */
+  if (CENA === 'pinca-muita') { REG.vigia = []; addEventListener('touchmove', e => { const t = agora(); if (e.touches.length < 2 || t - (REG.viu || 0) < 150) return; REG.viu = t; REG.vigia.push([Math.round(t), cidade()?.[0] ?? 0]); }, {passive: true}); }
   function cidade() {
     const m = document.getElementById('mapa'), r0 = m.getBoundingClientRect(); if (!PALCO.mapa || !r0.width) return null; pinta ||= Object.assign(document.createElement('canvas'), {width: 30, height: 40}).getContext('2d', {willReadFrequently: true}); pinta.clearRect(0, 0, 30, 40);
     for (const c of m.querySelectorAll('div canvas')) { const r = c.getBoundingClientRect(); if (!r.width || !c.width || r.right < r0.left || r.left > r0.right) continue; try { pinta.drawImage(c, (r.left - r0.left) / r0.width * 30, (r.top - r0.top) / r0.height * 40, r.width / r0.width * 30, r.height / r0.height * 40); } catch {} }

@@ -37,5 +37,8 @@ cena('gira', P('tela=lista&alvo=1'), espera(9), arr([.5, .6], [.5, .35], 700, 1.
 /* 10. muitos puxoes saindo da barra, na lista e na pagina, com a trava dos dois dedos e sem ela */
 const daBarra = (v = 900) => arr([.5, PE], [.5, .8], v, 1.3), desce = n => Array.from({length: n}, () => arr([.5, .35], [.5, .85], 4000, .9)), naLista = [ABRE, Array.from({length: 4}, () => [daBarra(), daBarra(1600), daBarra(600), desce(2)]), espera(1)], naPagina = [ABRE, toca(.5, .5, 1.6), Array.from({length: 6}, () => [daBarra(), daBarra(1600), desce(2)]), espera(1)];
 for (const [n, q] of [['nova', ''], ['antiga', '&comzoom=1']]) { cena('puxa-lista-' + n, P('tela=lista' + q), naLista); cena('puxa-pagina-' + n, P('tela=lista' + q), naPagina); }
-const FICA = /^(voltar|troca-10|fita|mapa-pinca|puxa-lista-nova|puxa-pagina-nova|puxa-lista-antiga|puxa-pagina-antiga|gira)$/; cenas.splice(0, 1e3, ...cenas.filter(c => FICA.test(c.nome)));
+/* 11. pinças seguidas, abrindo e fechando depressa, com a cidade inteira na tela: o motor final troca de camada mais cedo */
+const pin = (e, d = .25) => [{faz: 'pinca', nome: 'meio do mapa', escala: e}, espera(d)];
+cena('pinca-muita', P('tela=mapa&malha=1'), ABRE, foto('antes'), Array.from({length: 4}, () => [pin(3), pin(.3), pin(2.2), pin(.35)]), foto('ja'), espera(1.2), foto('fim'), arr([.7, .5], [.3, .4], 1500, .3), arr([.3, .4], [.7, .5], 1500, 1.2), foto('depois'));
+const FICA = /^(mapa-pinca|pinca-muita|mapa-toque|troca-10|lista-rola|gira)$/; cenas.splice(0, 1e3, ...cenas.filter(c => FICA.test(c.nome)));
 fs.writeFileSync('Dedo/roteiro.json', JSON.stringify(cenas)); const t = cenas.map(c => c.passos.reduce((a, p) => a + (p.faz === 'espera' ? p.s : p.faz === 'foto' ? .5 : 1.4), 6)); console.log(cenas.map((c, i) => `${c.nome} ${Math.round(t[i])}s`).join(', ') + '. Ao todo ' + (t.reduce((a, b) => a + b) / 60).toFixed(1) + ' min');
