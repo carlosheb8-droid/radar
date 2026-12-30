@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8EOm++errVh0h1vU7Uxrp0f3cf+cbTg2z6oA8Sphqm8=' 'sha256-ktywxE2GXS4iy+xc13825kvoMPMQQASTHbVl3wLUR9A='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pCm4sJK5UoDg7mJUBDaSJDR8ZiYnQXS/wJ6JmLLVOqs=' 'sha256-QskjpMujHejmRZA/wmcrEVdclF2FmungQnNuSUspFwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Radar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,7 +10,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Radar">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#12302e" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#10302f" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -78,12 +77,12 @@ button.leve{background:var(--suave);color:var(--tinta);font-weight:650}p+button{
   const demora = tem && !pedi ? setTimeout(() => { $('#det').textContent = 'A internet está lenta.'; const b = document.createElement('button'); b.className = 'leve'; b.textContent = 'Abrir os anúncios já guardados'; b.onclick = daqui; $('#dizer').append(b); }, 6000) : 0;
   /* desce o pacote. Sem guardador, a bandeira sobe com o que já chegou e o resumo é conferido aqui: na hora de uma publicação o servidor ainda pode mandar o pacote anterior */
   const desce = async modo => {
-    const r = await fetch('app.bin?0dc648909a', modo); if (!r.ok) throw 0;
+    const r = await fetch('app.bin?1d9725eef3', modo); if (!r.ok) throw 0;
     if (tem) return new Uint8Array(await r.arrayBuffer());
     para(); $('#placa').style.setProperty('--sobe', 0); const v = [], l = r.body.getReader(); let n = 0;
-    for (let x; !(x = await l.read()).done;) { v.push(x.value); n += x.value.length; $('#placa').style.setProperty('--sobe', Math.min(1, n / 2665123)); }
+    for (let x; !(x = await l.read()).done;) { v.push(x.value); n += x.value.length; $('#placa').style.setProperty('--sobe', Math.min(1, n / 2815697)); }
     const t = new Uint8Array(await new Blob(v).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', t))].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join('');
-    if (h !== '0dc648909a') throw 'metade'; return t;
+    if (h !== '1d9725eef3') throw 'metade'; return t;
   };
   let dados;
   for (let i = 0; !dados; i++) try { dados = await desce(i ? {cache: 'reload'} : {}); }
@@ -103,7 +102,7 @@ button.leve{background:var(--suave);color:var(--tinta);font-weight:650}p+button{
   };
   const deCodigo = async t => new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000}, await crypto.subtle.importKey('raw', new TextEncoder().encode(limpa(t)), 'PBKDF2', false, ['deriveBits']), 256));
   /* a página de dentro recebe o resumo do pacote dela e, quando os dados vêm em dois arquivos, o endereço e a chave do segundo (src/mais.js) */
-  const segundo = 'mais.bin?ac42cf318a', comMais = (h, c) => h.replace('"radar-mais"', () => JSON.stringify({b: '0dc648909a', ...segundo ? {u: segundo, c: txt(c)} : {}}));
+  const segundo = 'mais.bin?36880fd2ac', comMais = (h, c) => h.replace('"radar-mais"', () => JSON.stringify({b: '1d9725eef3', ...segundo ? {u: segundo, c: txt(c)} : {}}));
   /* o sal muda a cada versão: guarda o código e a chave desta versão, para abrir rápido e seguir abrindo quando chegar a próxima */
   const entra = async (cod, tira, chave) => {
     const c = chave || await deCodigo(cod), h = await abre(c); poe('radar-chave', {cod: limpa(cod), sal: selo, c: txt(c)});
