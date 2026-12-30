@@ -1,14 +1,32 @@
 // Monta o roteiro dos toques. Cada cena abre uma pagina do zero. node faz_roteiro.mjs
-import fs from 'node:fs'; const B = 'http://127.0.0.1:8765/', cenas = [];
-const rola = (y, x = .5) => [{faz: 'arrasta', de: [x, y], ate: [x, Math.max(.03, y - .22)], vel: 1400}, {faz: 'espera', s: 1}], foto = nome => [{faz: 'foto', nome}], toca = (x, y) => [{faz: 'toca', de: [x, y]}, {faz: 'espera', s: .8}];
-const cena = (nome, url, ...p) => cenas.push({nome, url: `${B}${url}&cena=${nome}`, passos: [{faz: 'espera', s: 1.5}, ...p.flat()]}), mini = q => 'mini.html?' + q;
-const P = q => 'passos.html?' + q, arr = (de, ate, vel = 900, s = 1.1) => [{faz: 'arrasta', de, ate, vel}, {faz: 'espera', s}], pausa = s => [{faz: 'espera', s}];
-const abre = [...pausa(2), ...toca(.5, .5), ...foto('ap')], beira = (ate = .85, vel = 900, segura = 0, x = .002) => [{faz: 'arrasta', de: [x, .5], ate: [ate, .5], vel, segura}, ...pausa(2.2)];
-/* voltar puxando da beira: jeitos de puxar, com e sem mapa, e a mesma pagina dentro do Safari */
-cena('beira-lenta', P('tela=lista&semmapa=1'), abre, beira(.9, 500, .15), foto('voltou'));
-cena('beira-rapida', P('tela=lista&semmapa=1'), abre, beira(.6, 2200), foto('voltou'));
-cena('beira-dentro', P('tela=lista&semmapa=1'), abre, beira(.85, 900, 0, .015), foto('voltou'));
-cena('beira-com-mapa', P('tela=lista'), abre, beira(.9, 700, .1), foto('voltou'));
-cena('safari', P('tela=lista&semmapa=1'), pausa(4), abre, beira(.9, 700, .1), foto('voltou'), abre, beira(.6, 2200), foto('voltou2')); cenas.at(-1).safari = true;
-cena('safari-com-mapa', P('tela=mapa'), pausa(6), foto('mapa'), arr([.8, .72], [.3, .72], 900), foto('cartao')); cenas.at(-1).safari = true;
-fs.writeFileSync('Dedo/roteiro.json', JSON.stringify(cenas));
+import fs from 'node:fs'; const B = 'http://127.0.0.1:8765/toque/', cenas = [], CEDO = .1;
+const cena = (nome, url, ...p) => cenas.push({nome, url: `${B}${url}${url.includes('?') ? '&' : '?'}cena=${nome}`, passos: p.flat(Infinity)}), espera = s => [{faz: 'espera', s}], foto = nome => [{faz: 'foto', nome}], toca = (x, y, s = .8) => [{faz: 'toca', de: [x, y]}, ...espera(s)], arr = (de, ate, vel = 900, s = .9) => [{faz: 'arrasta', de, ate, vel}, ...espera(s)];
+const P = q => 'abre.html?' + q, ABRE = espera(3), PE = .936, CARTAO = .81, REGUA = .713, NOME = .398, CAMPO = .672, FORTE = 2500, LENTO = 350, beira = y => [{faz: 'arrasta', de: [.002, y], ate: [.9, y], vel: 800}, ...espera(1.8)], lista = toca(.5, PE, 1.2), voltar = toca(.1, PE, 1.4);
+/* 1. a lista e a pagina rolam saindo de qualquer lugar */
+cena('lista-rola', P('tela=lista'), ABRE, arr([.5, .6], [.5, .35]), arr([.5, PE], [.5, .7]), arr([.3, .151], [.3, .04]), arr([.7, .45], [.7, .2], FORTE), arr([.3, .097], [.3, .4]), arr([.2, PE], [.2, .6], FORTE), foto('no-meio'), arr([.5, .3], [.5, .85], 5000, .5), arr([.5, .3], [.5, .85], 5000, .5), arr([.5, .3], [.5, .85], 5000, 1.2), foto('no-comeco'));
+cena('lista-cedo', P('tela=lista'), ...Array.from({length: 5}, () => arr([.5, .7], [.5, .45], 1200, CEDO)), espera(1), foto('fim'));
+cena('pagina-rola', P('tela=lista'), ABRE, toca(.5, .5, 1.5), foto('antes'), arr([.7, REGUA], [.3, REGUA]), arr([.5, REGUA], [.5, .55]), arr([.5, .3], [.5, .6]), arr([.5, .18], [.5, .04]), arr([.5, PE], [.5, .8]), arr([.6, .5], [.6, .3]), foto('fim'));
+/* 5. voltar puxando da beira, tres passos, igual ao botao */
+const caminho = [...toca(.5, NOME, 1.4), ...lista, ...arr([.5, .6], [.5, .5], 500), ...toca(.5, .5, 1.3)];
+cena('voltar', P('tela=mapa&mira=1'), ABRE, foto('inicio'), caminho, foto('pagina'), beira(.5), foto('beira1'), beira(.5), beira(.5), foto('beira3'), caminho, voltar, voltar, voltar, foto('botao3'));
+/* 3. mapa e lista, dez vezes */
+cena('troca-10', P('tela=mapa'), ABRE, lista, arr([.5, .7], [.5, .3]), ...Array.from({length: 10}, (_, i) => [...toca(.5, PE, 0), ...(i % 3 ? espera(.3) : foto('mapa' + (i + 1))), ...toca(.5, PE, .3)]), foto('lista'));
+/* 6. o mapa com o dedo */
+cena('mapa-toque', P('tela=mapa&malha=1'), ABRE, foto('antes'), arr([.7, .5], [.35, .4], 600, 1.5), toca(.4, .45, 1), arr([.7, .4], [.3, .5], FORTE, 0), toca(.5, .4, 1.2), arr([.3, .4], [.7, .5], 4000, 0), toca(.5, .35, 1.2), arr([.7, .5], [.3, .4], 1500, .3), toca(.6, .4, 1.2), arr([.3, .5], [.7, .4], 1500, .5), toca(.4, .4, 1.2), arr([.7, .4], [.3, .5], 1000, .4), toca(.5, .45, 1.2), arr([.3, .4], [.7, .5], 5000, 0), toca(.5, .5, 1.2), foto('fim'));
+/* 4. a fita de cartoes */
+cena('fita', P('tela=mapa'), ABRE, arr([.8, CARTAO], [.35, CARTAO], LENTO, 1.2), foto('dois'), arr([.8, CARTAO], [.2, CARTAO], FORTE, 1.2), arr([.85, CARTAO], [.1, CARTAO], 5000, 1.2), arr([.7, CARTAO], [.45, CARTAO], 1500, 1.2), arr([.2, CARTAO], [.8, CARTAO], FORTE, 1.2), arr([.25, CARTAO], [.75, CARTAO], LENTO, 1.2), foto('fim'));
+cena('cartao', P('tela=mapa'), ABRE, arr([.7, .83], [.35, .76], 900, 1.1), arr([.5, .83], [.5, .798], 300, .9), arr([.5, .83], [.5, .6], 900, 1.3), foto('abriu'), voltar, foto('voltou'), arr([.5, .82], [.52, .5], FORTE, 1.3), voltar);
+cena('beira', P('tela=lista'), ABRE, beira(.5), foto('nada'), arr([.5, .6], [.5, .5], 500), toca(.5, .5, 1.3), foto('pagina'), beira(REGUA), foto('voltou'), toca(.5, .5, 1.3), [{faz: 'arrasta', de: [.03, REGUA], ate: [.9, REGUA], vel: 800}], espera(1.8), foto('fim'));
+/* 7. o teclado */
+const escreve = nome => [{faz: 'escreve', nome}, ...espera(.6)];
+cena('teclado', P('tela=filtro'), ABRE, foto('antes'), toca(.5, CAMPO, 1.6), foto('aberto'), escreve('abc'), escreve('\n'), espera(1.4), foto('fechado'), toca(.5, CAMPO, 1.6), escreve('\n'), espera(1.2));
+cena('teclado-campos', P('tela=campos'), ABRE, toca(.25, .29, 1.6), escreve('12'), foto('campo2'), toca(.75, .16, 1.4), escreve('34'), toca(.5, .4, 1.6), foto('campo4'), escreve('56'), arr([.5, .3], [.5, .4], 600), foto('fim'));
+cena('mapa-pinca', P('tela=mapa&mira=1'), ABRE, [{faz: 'toca2', de: [.5, NOME]}], espera(2), foto('entrou'), [{faz: 'pinca', escala: 2}], espera(1), foto('perto'), [{faz: 'pinca', escala: .4}], espera(1), [{faz: 'pinca', escala: 2.5}], espera(1), [{faz: 'pinca', escala: .3}], espera(1.5), foto('longe'));
+/* 2. a medida, primeiro a pagina vazia */
+const sobe = (n, vel = 1100, s = .7) => Array.from({length: n}, (_, i) => arr([.5, i % 4 < 3 ? .65 : .35], [.5, i % 4 < 3 ? .35 : .65], vel, s));
+cena('mede-vazia', 'vazia.html', espera(2), sobe(7));
+cena('mede-lista', P('tela=lista&medir=lista'), espera(5), sobe(9));
+cena('mede-mapa', P('tela=mapa&medir=mapa'), espera(5), arr([.7, .5], [.3, .4], 700, .8), arr([.3, .4], [.7, .5], 1200, .8), arr([.5, .3], [.5, .6], 1200, .8), [{faz: 'pinca', escala: 2}], espera(.8), arr([.7, .5], [.3, .4], 1200, .8), [{faz: 'pinca', escala: .5}], espera(1));
+/* 8. girar, no Safari, que gira sempre */
+cena('gira', P('tela=mapa'), espera(6), lista, arr([.5, .6], [.5, .3]), foto('em-pe'), [{faz: 'gira', nome: 'deitado'}], espera(2.5), foto('deitado'), [{faz: 'gira', nome: 'em-pe'}], espera(2.5), foto('em-pe2')); cenas.at(-1).safari = true;
+fs.writeFileSync('Dedo/roteiro.json', JSON.stringify(cenas)); const t = cenas.map(c => c.passos.reduce((a, p) => a + (p.faz === 'espera' ? p.s : p.faz === 'foto' ? .5 : 1.4), 6)); console.log(cenas.map((c, i) => `${c.nome} ${Math.round(t[i])}s`).join(', ') + '. Ao todo ' + (t.reduce((a, b) => a + b) / 60).toFixed(1) + ' min');
