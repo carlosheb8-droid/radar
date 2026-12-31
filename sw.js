@@ -1,5 +1,5 @@
-/* Guardador. Ao abrir com internet, vale sempre a versão mais nova; sem internet, a última que chegou inteira. V: 6abfaead55 */
-const G = 'radar-app', BIN = /(?:app|mais)\.bin\?[0-9a-f]{10}/, FIXOS = ['app.webmanifest', 'icone-180.png', 'fontes/archivo.woff2'];
+/* Guardador. Ao abrir com internet, vale sempre a versão mais nova; sem internet, a última que chegou inteira. V: b6cb706a39 */
+const G = 'radar-app', BIN = /(?:app|mais)\.bin\?[0-9a-f]{10}/, FIXOS = ['app.webmanifest', 'icone-180.png', 'fontes/archivo.woff2', 'fontes/rokkitt.woff2'];
 const busca = (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, {cache: 'no-store', signal: c.signal}).then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(); return new Response(b, {headers: {'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream'}}); }).finally(() => clearTimeout(t)); };
 const resumo = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join('');
 /* os arquivos trancados que uma página pede: app.bin e, quando os dados não cabem em um só, mais.bin */
